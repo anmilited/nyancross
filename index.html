@@ -1,8 +1,9 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>にゃんクロス</title><style>
 :root{--ink:#59484d;--pink:#e885a4;--deep:#a74465;--paper:#fffaf5;--mint:#d9f1e5;--line:#e6cfd2}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 12px 12px,#f4dce5 1.5px,transparent 2px) 0 0/30px 30px,#fff4f6;color:var(--ink);font:600 15px system-ui,-apple-system,sans-serif}button,input{font:inherit}button{cursor:pointer;border:0;color:var(--ink);border-radius:15px;padding:12px 15px;background:#f7e7e9;touch-action:manipulation}button:focus-visible{outline:3px solid #a74465}button:disabled{opacity:.5;cursor:default}.primary{background:var(--deep);color:white;box-shadow:0 4px 0 #81334d}.secondary{background:var(--mint)}.app{max-width:570px;margin:auto;padding:16px 12px 28px;min-height:100dvh}.brand{text-align:center;margin:16px 0 20px}.brand .cat{font-size:44px;line-height:1}.brand h1{font-size:36px;color:var(--deep);margin:5px 0;letter-spacing:.04em}.sub{font-size:12px;color:#8b6671}.panel{background:var(--paper);border:2px solid #f0d5dc;border-radius:25px;padding:18px;box-shadow:0 7px 0 #f2dce1;margin-bottom:15px}.stack{display:grid;gap:12px}.center{text-align:center}.row{display:flex;align-items:center;gap:8px;justify-content:space-between}.muted{font-size:12px;color:#866d73}.big{font-size:20px;font-weight:850}.sizes{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.size{padding:12px 5px;border:2px solid transparent;background:#f8e8eb}.size.sel,.tool.sel{border-color:var(--deep);background:#f9d2df;color:#8b3452}.size small{display:block;font-size:12px;margin-top:4px}.dots{display:grid;grid-template-columns:repeat(5,5px);gap:2px;justify-content:center;margin:0 auto 8px}.dots i{width:5px;height:5px;background:#d7acb7;border-radius:1px}.dots i.on{background:#a74465}input[type=range]{width:100%;accent-color:var(--deep)}.switch{position:relative;width:46px;height:27px;padding:0;background:#d7c6c8;border-radius:20px}.switch.on{background:#7bc6a2}.switch:after{content:'';position:absolute;left:4px;top:4px;width:19px;height:19px;background:white;border-radius:50%;transition:transform .15s}.switch.on:after{transform:translateX(19px)}.screen[hidden], [hidden]{display:none!important}.header{display:flex;gap:7px;align-items:center;margin-bottom:12px}.header button{padding:9px 12px}.tag{background:#fae0e8;padding:7px 10px;border-radius:20px;font-size:12px;white-space:nowrap}.time{font-variant-numeric:tabular-nums;margin-left:auto}.boardpanel{padding:10px 7px 13px}.board{display:grid;grid-template-columns:var(--clue) repeat(var(--n),minmax(0,1fr));grid-template-rows:var(--top) repeat(var(--n),var(--cell));width:100%;user-select:none;touch-action:none;border-radius:7px;overflow:hidden;isolation:isolate}.corner{background:#f6e6e9;display:grid;place-items:center;color:#d494aa;font-size:20px}.clue{display:flex;gap:2px;align-items:center;justify-content:flex-end;padding:2px 4px;background:#f9e9ec;border-bottom:1px solid #e7cbd2;border-right:1px solid #e7cbd2;line-height:1;font-size:var(--font);font-variant-numeric:tabular-nums}.clue.col{flex-direction:column;justify-content:flex-end;padding:3px 1px}.clue.done{color:#ac9ba0;background:#f1ebeb}.cell{position:relative;border:0;border-right:1px solid #cbbbc0;border-bottom:1px solid #cbbbc0;background:#fffdf9;min-width:0;min-height:0;border-radius:0;padding:0;display:grid;place-items:center;font-size:var(--font);line-height:1;touch-action:none}.cell.major-r,.clue.major-r{border-right:2px solid #8b6873}.cell.major-b,.clue.major-b{border-bottom:2px solid #8b6873}.cell.fill{background:#a54b6a}.cell.cross:after{content:'×';font-size:calc(var(--font)*1.45);color:#aa929a}.cell.hinted{outline:2px solid #6fbf9c;outline-offset:-2px}.toolbar{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}.tool{border:2px solid transparent;padding:10px 3px;font-size:14px}.tool b{display:block;font-size:20px;line-height:1.2}.actions{display:flex;gap:7px;margin-top:8px}.actions button{flex:1;padding:10px 4px;font-size:12px}.progress{height:7px;border-radius:10px;overflow:hidden;background:#efdee2;margin:10px 2px 3px}.progress div{height:100%;background:#82c5a5;transition:width .15s}.art{display:grid;grid-template-columns:repeat(var(--n),1fr);width:min(185px,70%);aspect-ratio:1;margin:12px auto;background:#f8e9ed;border:6px solid white;border-radius:10px;overflow:hidden;box-shadow:0 2px 10px #e3c8d1}.art i{aspect-ratio:1}.collection{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.item{background:#fff1f3;border-radius:13px;text-align:center;padding:8px 3px;font-size:11px}.item .art{width:95%;border-width:3px;margin:2px auto 6px}.overlay{position:fixed;inset:0;background:#5d3a4d70;display:grid;place-items:center;padding:20px;z-index:10}.overlay .panel{max-width:370px;width:100%}.toast{min-height:17px;color:#a74465;font-size:12px;text-align:center;margin-top:8px}.foot{text-align:center;font-size:11px;color:#8b6671;margin-top:15px} @media(max-width:365px){.app{padding:10px 6px}.panel{padding:13px}.boardpanel{padding:6px 3px}.header{gap:4px}.tag{padding:6px}.brand h1{font-size:30px}}
 .portalbox{background:#fce8ee;border:1px solid #edcbd6;border-radius:16px;padding:10px;text-align:center;line-height:1.5;overflow-wrap:anywhere}.portalbox a{color:#a74465;text-underline-offset:3px}.portalbox button{padding:6px 10px;margin-top:5px;font-size:12px}.portalplay{margin:0 4px 7px;text-align:center;overflow-wrap:anywhere}
-</style></head><body><main class="app"><section class="screen" id="home"><div class="brand"><div class="cat">🐱</div><h1>にゃんクロス</h1><div class="sub">にゃんシリーズ 第３弾 · おえかきロジック</div></div><div class="panel portalbox"><strong id="portalName" aria-live="polite">プレイヤー確認中…</strong><div class="muted" id="portalStatus">ランキング連携を確認しています</div><a href="https://anmilited.github.io/nyan-portal/" id="portalLink">にゃんげーむ！ ポータルへ</a><div><button id="portalRetry" hidden>未送信の記録を再送</button></div></div><div class="panel stack center"><div class="big">ひとりであそぶ</div><div class="muted">すきな盤面とレベルを選んでね</div><div class="sizes" id="sizes"></div><div class="row"><span>生成レベル</span><strong id="lvlabel" class="big">Lv.1</strong></div><input id="level" type="range" min="1" max="10" value="1" aria-label="生成レベル"><div class="row muted"><span>かんたん</span><span>むずかしい</span></div><div class="row"><div style="text-align:left">自動レベルアップ<div class="muted">クリアするたびに少しずつ難しく</div></div><button id="auto" class="switch on" role="switch" aria-label="自動レベルアップ" aria-checked="true"></button></div><button class="primary" id="start">あそぶ！</button><button id="resume" class="secondary" hidden>つづきから</button></div><div class="panel stack"><button id="book">🐾 イラストずかん <span id="count"></span></button><button disabled>たいせん（準備中）</button><button id="help">あそびかた</button></div><div class="foot">NYAN CROSS · SOLO PROTOTYPE 0.3</div></section>
-<section class="screen" id="play" hidden><div class="header"><button id="back" aria-label="ホームに戻る">‹</button><span class="tag" id="sizeTag"></span><span class="tag" id="levelTag"></span><span id="timer" class="time">00:00</span><button id="pause" aria-label="一時停止">Ⅱ</button></div><div class="panel boardpanel"><div class="row" style="padding:2px 5px 8px"><span id="round">第1問</span><span class="muted" id="rated"></span></div><div id="portalPlay" class="muted portalplay"></div><div id="board" class="board" aria-label="パズル盤面"></div><div class="progress"><div id="bar"></div></div><div class="row muted" style="padding:0 3px"><span>完成した行・列</span><span id="progressText"></span></div><div class="toolbar" id="tools"><button class="tool sel" data-tool="1"><b>■</b>ぬる</button><button class="tool" data-tool="-1"><b>×</b>しるし</button><button class="tool" data-tool="0"><b>◇</b>けす</button></div><div class="actions"><button id="undo">↶ もどす</button><button id="hint">ヒント</button><button id="new">お題変更</button></div><div id="message" class="toast" aria-live="polite"></div></div><div class="foot">なぞって連続入力 · 同じマスをタップして解除</div></section>
+.boardscroll{width:100%;overflow:auto;max-height:65dvh;overscroll-behavior:contain;border-radius:7px}.boardscroll.large .board{overflow:visible;border-radius:0}.boardscroll.large .clue:not(.col){position:sticky;left:0;z-index:2}.boardscroll.large .clue.col{position:sticky;top:0;z-index:3}.boardscroll.large .corner{position:sticky;top:0;left:0;z-index:4}.board.pan,.board.pan .cell{touch-action:pan-x pan-y;cursor:grab}.board.pan .cell{pointer-events:none}.board.pan .clue,.board.pan .corner{touch-action:pan-x pan-y}.scrolltools{display:flex;align-items:center;gap:8px;margin:5px 3px 8px}.scrolltools button{padding:7px 10px;font-size:12px;white-space:nowrap}.endlessstart{background:#d9f1e5;color:#366a58;box-shadow:0 4px 0 #a8d4be}.endlessnote{line-height:1.5}
+</style></head><body><main class="app"><section class="screen" id="home"><div class="brand"><div class="cat">🐱</div><h1>にゃんクロス</h1><div class="sub">にゃんシリーズ 第３弾 · おえかきロジック</div></div><div class="panel portalbox"><strong id="portalName" aria-live="polite">プレイヤー確認中…</strong><div class="muted" id="portalStatus">ランキング連携を確認しています</div><a href="https://anmilited.github.io/nyan-portal/" id="portalLink">にゃんげーむ！ ポータルへ</a><div><button id="portalRetry" hidden>未送信の記録を再送</button></div></div><div class="panel stack center"><div class="big">ひとりであそぶ</div><div class="muted">すきな盤面とレベルを選んでね</div><div class="sizes" id="sizes"></div><div class="row"><span>生成レベル</span><strong id="lvlabel" class="big">Lv.1</strong></div><input id="level" type="range" min="1" max="10" value="1" aria-label="生成レベル"><div class="row muted"><span>かんたん</span><span>むずかしい</span></div><div class="row"><div style="text-align:left">自動レベルアップ<div class="muted">クリアするたびに少しずつ難しく</div></div><button id="auto" class="switch on" role="switch" aria-label="自動レベルアップ" aria-checked="true"></button></div><button class="primary" id="start">あそぶ！</button><button class="endlessstart" id="endlessStart">∞ むげんチャレンジ</button><div class="muted endlessnote">選んだ盤面・Lvから開始。クリアするたびLvアップ！ 5問ごとに盤面が成長（最大40×40）。</div><button id="resume" class="secondary" hidden>つづきから</button></div><div class="panel stack"><button id="book">🐾 イラストずかん <span id="count"></span></button><button disabled>たいせん（準備中）</button><button id="help">あそびかた</button></div><div class="foot">NYAN CROSS · SOLO PROTOTYPE 0.4</div></section>
+<section class="screen" id="play" hidden><div class="header"><button id="back" aria-label="ホームに戻る">‹</button><span class="tag" id="sizeTag"></span><span class="tag" id="levelTag"></span><span id="timer" class="time">00:00</span><button id="pause" aria-label="一時停止">Ⅱ</button></div><div class="panel boardpanel"><div class="row" style="padding:2px 5px 8px"><span id="round">第1問</span><span class="muted" id="rated"></span></div><div id="portalPlay" class="muted portalplay"></div><div id="scrollTools" class="scrolltools" hidden><button id="panToggle">✋ 盤面を移動</button><span id="panNote" class="muted">塗るモード</span></div><div id="boardScroll" class="boardscroll"><div id="board" class="board" aria-label="パズル盤面"></div></div><div class="progress"><div id="bar"></div></div><div class="row muted" style="padding:0 3px"><span>完成した行・列</span><span id="progressText"></span></div><div class="toolbar" id="tools"><button class="tool sel" data-tool="1"><b>■</b>ぬる</button><button class="tool" data-tool="-1"><b>×</b>しるし</button><button class="tool" data-tool="0"><b>◇</b>けす</button></div><div class="actions"><button id="undo">↶ もどす</button><button id="hint">ヒント</button><button id="new">お題変更</button></div><div id="message" class="toast" aria-live="polite"></div></div><div class="foot">なぞって連続入力 · 同じマスをタップして解除</div></section>
 <section class="screen" id="win" hidden><div class="brand"><div class="cat">🐾</div><h1>くりあー！</h1><div class="sub">おめでとうにゃ！</div></div><div class="panel stack center"><div id="winart" class="art"></div><div class="big" id="winname"></div><div id="wincat" class="muted"></div><div id="winstats"></div><div id="best" class="muted"></div><div id="nextinfo" class="tag"></div><div id="portalWin" class="portalbox muted" aria-live="polite"></div><button class="primary" id="next">つぎのお題へ！</button><button id="winhome">ホームへ</button></div></section>
 <section class="screen" id="library" hidden><div class="header"><button id="libback">‹</button><div class="big">イラストずかん</div></div><div class="panel"><div id="libcount" class="muted"></div><div id="collection" class="collection"></div></div></section></main><div id="overlay" class="overlay" hidden><div class="panel stack center"><div id="modalTitle" class="big"></div><div id="modalBody"></div><button id="modalYes" class="primary">OK</button><button id="modalNo">もどる</button></div></div>
 <script>
@@ -20,6 +21,133 @@ let edits=n===5?0:Math.floor(random()*n*.7);for(let k=0;k<edits;k++){let x=Math.
 let filled=a.reduce((x,y)=>x+y,0);if(filled<n||filled>n*n*.86)return null;let rating=solve(a,n);if(!rating)return null;return {n,a,name:m[0],category:m[1],color:m[2],rating,clues:clueSet(a,n)}}
 function generate(n,lv,seed,exclude=[]){let random=rng(seed),target=(lv-1)/9, pool=[], seen=new Set(exclude);for(let i=0;i<220;i++){let p=candidate(n,random);if(!p)continue;let key=p.a.join('');if(seen.has(key))continue;seen.add(key);pool.push(p)}if(!pool.length){let a=Array.from({length:n*n},(_,i)=>+(Math.abs(i%n-Math.floor(n/2))+Math.abs(Math.floor(i/n)-Math.floor(n/2))<=Math.floor(n/2)));return {n,a,name:'ひしがた',category:'かたち',color:'#da88ab',rating:solve(a,n),clues:clueSet(a,n),seed}}
 pool.sort((a,b)=>a.rating.score-b.rating.score);let rank=Math.round(target*(pool.length-1)),p=pool[rank];p.seed=seed;p.percentile=rank/Math.max(1,pool.length-1);return p}
+function endlessSize(base,stage){return Math.min(40,base+5*Math.floor((stage-1)/5));}
+function lineDP(c,state){
+ const n=state.length;
+ if(c[0]===0)c=[];
+ // States: before a run (ready), inside a run, after a run (mandatory separating blank).
+ const z=[],o=[];const add=()=>{z.push(-1);o.push(-1);return z.length-1;};
+ const ready=Array.from({length:c.length+1},add);
+ for(const x of ready)z[x]=x;
+ for(let i=0;i<c.length;i++){
+  const next=i===c.length-1?ready[i+1]:add();
+  if(i!==c.length-1)z[next]=ready[i+1];
+  let prev=ready[i];
+  for(let j=1;j<c[i];j++){const x=add();o[prev]=x;prev=x;}
+  o[prev]=next;
+ }
+ const m=z.length,F=Array.from({length:n+1},()=>new Uint8Array(m)),B=Array.from({length:n+1},()=>new Uint8Array(m));
+ F[0][ready[0]]=1;B[n][ready[c.length]]=1;
+ for(let j=0;j<n;j++)for(let k=0;k<m;k++)if(F[j][k]){
+  if(state[j]!==1&&z[k]>=0)F[j+1][z[k]]=1;
+  if(state[j]!==-1&&o[k]>=0)F[j+1][o[k]]=1;
+ }
+ if(!F[n][ready[c.length]])return null;
+ const result=new Int8Array(n);
+ for(let j=n-1;j>=0;j--){
+  let yes=false,no=false;
+  for(let k=0;k<m;k++){
+   const a=state[j]!==1&&z[k]>=0&&B[j+1][z[k]],b=state[j]!==-1&&o[k]>=0&&B[j+1][o[k]];
+   if(a||b)B[j][k]=1;
+   if(F[j][k]){if(a)no=true;if(b)yes=true;}
+  }
+  result[j]=yes&&!no?1:no&&!yes?-1:0;
+ }
+ return result;
+}
+function solveEndless(a,n){
+ const cs=clueSet(a,n),state=new Int8Array(n*n);let known=0,first=0,passes=0;
+ for(;passes<2*n+5;){
+  let changes=0;
+  for(let d=0;d<2;d++)for(let i=0;i<n;i++){
+   const ids=Array.from({length:n},(_,j)=>d?j*n+i:i*n+j),line=lineDP(cs[d][i],ids.map(k=>state[k]));
+   if(!line)return null;
+   for(let j=0;j<n;j++){const k=ids[j];if(!state[k]&&line[j]){state[k]=line[j];changes++;known++;}}
+  }
+  passes++;if(passes===1)first=known;
+  if(known===n*n)return state.every((v,k)=>(v===1)===!!a[k])?{passes,first,score:(passes-1)*1.4+(1-first/(n*n))*5}:null;
+  if(!changes)return null;
+ }
+ return null;
+}
+function endlessCandidate(n,stage,rand,attempt){
+ const a=Array(n*n).fill(0),ri=k=>Math.floor(rand()*k),set=(x,y)=>{if(x>=0&&x<n&&y>=0&&y<n)a[y*n+x]=1;};
+ const pick=xs=>xs[ri(xs.length)];
+ const put=(m,x,y,w,h,flip=false)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++){let sx=Math.floor(i*5/w),sy=Math.floor(j*5/h);if(flip)sx=4-sx;if(+m[3][sy][sx])set(x+i,y+j);}};
+ let name,category,color;
+ const kind=ri(n<10?3:5);
+ if(kind===0){
+  const m=pick(n===5?motifs.filter(m=>motifs5Allow.has(m[0])):motifs);
+  const w=n-ri(Math.max(1,Math.floor(n/4))),h=n-ri(Math.max(1,Math.floor(n/4)));
+  put(m,ri(n-w+1),ri(n-h+1),w,h,rand()<.3);
+  [name,category,color]=m;
+ }else if(kind===1&&n>=10){
+  const m=pick(motifs.filter(m=>["ハート","おほしさま","おはな","りんご","ねこ","きのこ","おうち","ロケット"].includes(m[0])));
+  const k=Math.max(2,Math.min(Math.floor(n/5),2+Math.floor(Math.log2(1+stage)/3))),cell=Math.floor(n/k);
+  for(let y=0;y<k;y++)for(let x=0;x<k;x++){
+   if(rand()<.15)continue;
+   const w=Math.max(5,cell-ri(Math.max(1,cell-4))),h=Math.max(5,cell-ri(Math.max(1,cell-4)));
+   put(m,x*cell+ri(cell-w+1),y*cell+ri(cell-h+1),w,h,rand()<.3);
+  }
+  name=m[0]+"もよう";category="もよう";color=m[2];
+ }else if(kind===2||n<10){
+  // Procedural stair/skyline: honest abstract title, arbitrary widths, no mutation of named artwork.
+  const heights=Array.from({length:n},()=>1+ri(n-1));
+  const flip=rand()<.5,turn=rand()<.5;
+  for(let x=0;x<n;x++)for(let y=n-heights[x];y<n;y++){let u=flip?n-1-x:x,v=y;set(turn?v:u,turn?u:v);}
+  name=turn?"ランダムしまもよう":"街のシルエット";category="もよう";color="#8d9fc9";
+ }else if(kind===3){
+  // Stacked rectangles with randomized windows: an abstract pattern, not a mislabelled object.
+  const k=2+ri(Math.max(1,Math.min(7,Math.floor(n/4))-1));
+  for(let j=0;j<k;j++){
+   const w=2+ri(Math.max(1,Math.floor(n*.7))),h=2+ri(Math.max(1,Math.floor(n*.7))),x=ri(n-w+1),y=ri(n-h+1);
+   for(let v=0;v<h;v++)for(let u=0;u<w;u++)if(j%2===0||u===0||v===0||u===w-1||v===h-1)set(x+u,y+v);
+  }
+  name="かさなる四角";category="もよう";color="#b68ac6";
+ }else{
+  // Random orthogonal bands; more intersections at later stages.
+  const k=2+ri(Math.max(1,Math.min(n-2,3+Math.floor(Math.log2(stage+1)))));
+  for(let j=0;j<k;j++){
+   const horizontal=rand()<.5,p=ri(n),q=ri(n),len=1+ri(n-q);
+   for(let i=q;i<q+len;i++)set(horizontal?i:p,horizontal?p:i);
+  }
+  name="ランダムライン";category="もよう";color="#79b8a5";
+ }
+ const filled=a.reduce((x,y)=>x+y,0);
+ if(filled<Math.max(2,n/2)||filled>n*n*.9)return null;
+ const rating=solveEndless(a,n);
+ return rating?{n,a,name,category,color,rating,clues:clueSet(a,n)}:null;
+}
+function endlessFallback(n,rand,excluded){
+ // Every column is bottom aligned; column counts force a unique grid with row counts.
+ // Column order is arbitrary, so the pattern remains randomized.
+ let p;
+ for(let i=0;i<128;i++){
+  const heights=Array.from({length:n},()=>1+Math.floor(rand()*(n-1)));
+  const a=Array.from({length:n*n},(_,k)=>+(Math.floor(k/n)>=n-heights[k%n]));
+  const rating=solveEndless(a,n);
+  if(rating){p={n,a,name:"街のシルエット",category:"もよう",color:"#8d9fc9",rating,clues:clueSet(a,n)};if(!excluded.has(a.join("")))return p;}
+ }
+ if(p)return p;
+ const a=Array.from({length:n*n},(_,i)=>+(Math.floor(i/n)>=n-1-i%n));
+ return {n,a,name:"階段もよう",category:"もよう",color:"#8d9fc9",rating:solveEndless(a,n),clues:clueSet(a,n)};
+}
+function generateEndless(n,stage,seed,exclude=[]){
+ const rand=rng(seed),seen=new Set(exclude),pool=[];
+ // Limit CPU cost on mobile. Rank by actual deductive solver work, not random pixel noise.
+ const attempts=n<=15?64:n<=25?36:20;
+ for(let i=0;i<attempts;i++){
+  const p=endlessCandidate(n,stage,rand,i);
+  if(!p)continue;
+  const key=p.a.join("");if(seen.has(key))continue;seen.add(key);pool.push(p);
+ }
+ if(!pool.length)return {...endlessFallback(n,rand,seen),seed};
+ pool.sort((a,b)=>a.rating.score-b.rating.score);
+ // Randomly choose within the target band, trending towards the hardest available candidates.
+ const target=Math.min(.9,.3+.6*(1-Math.exp(-stage/20))),center=Math.floor(target*(pool.length-1)),spread=Math.max(1,Math.floor(pool.length*.15));
+ const lo=Math.max(0,center-spread),hi=Math.min(pool.length-1,center+spread);
+ return {...pool[lo+Math.floor(rand()*(hi-lo+1))],seed};
+}
 const safeGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},safeSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};let config=safeGet('nyancross-config',{n:10,level:1,auto:true}), collection=safeGet('nyancross-book',[]),bests=safeGet('nyancross-bests',{}),g=null,tool=1,history=[],drag=null,cellEls=[],rowEls=[],colEls=[],currentScreen='home',clockStart=0,modalAction=null,modalCancel=null,hintIndex=-1;const seed=()=>Math.floor(Math.random()*4294967296)>>>0;
 
 function createCrossPortal({load,storage,deadline,onState,onAuthChange,onResult}){
@@ -63,15 +191,15 @@ function createCrossPortal({load,storage,deadline,onState,onAuthChange,onResult}
   return null;
  }
  function canComplete(identity){return !!(identity&&!identity.invalidated&&session&&uid()===identity.playerUid);}
- function enqueue(identity,n,level,elapsed,hints){
+ function enqueue(identity,n,level,elapsed,hints,endless=false){
   if(!canComplete(identity))return false;
-  if(![5,10,15].includes(n)||!Number.isInteger(level)||level<1||level>10)return false;
+  if(!Number.isSafeInteger(level)||level<1||(!endless&&(![5,10,15].includes(n)||level>10)))return false;
   const id=identity.resultId;
   if(typeof id!=="string"||!/^[A-Za-z0-9_-]{8,100}$/.test(id))return false;
   if(!pending().some(x=>x.resultId===id)){
-   const metrics=[{metric:"clears",value:1},{metric:"level",value:level}];
+   const metrics=[{metric:"clears",value:1}];if(!endless)metrics.push({metric:"level",value:level});
    const seconds=Math.max(1,Math.floor(elapsed/1000));
-   if(hints===0&&Number.isSafeInteger(seconds)&&seconds<=86400)metrics.push({metric:"time_"+n,value:seconds});
+   if(!endless&&hints===0&&Number.isSafeInteger(seconds)&&seconds<=86400)metrics.push({metric:"time_"+n,value:seconds});
    const row={playerUid:identity.playerUid,resultId:id,metrics};
    memory.set(id,row);try{storage().setItem(prefix+id,JSON.stringify(row));}catch{}
   }
@@ -142,7 +270,7 @@ function withPortalStart(fn){
 }
 function recordPortalClear(run){
  lastWinPortalId=run.portal?.resultId??null;
- try{if(portal.enqueue(run.portal,run.p.n,run.level,run.elapsed,run.hints))return;}catch{}
+ try{if(portal.enqueue(run.portal,run.p.n,run.level,run.elapsed,run.hints,!!run.endless))return;}catch{}
  $("portalWin").textContent=run.portal?"認証変更または未確認のためランキング対象外":"ゲストまたは連携前の問題 · ランキング対象外";
 }
 $("portalRetry").onclick=()=>{void portal.refresh();};
@@ -154,18 +282,22 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 function show(id){currentScreen=id;document.querySelectorAll('.screen').forEach(s=>s.hidden=s.id!==id);if(id==='home')homeUI();if(id==='library')renderLibrary();window.scrollTo(0,0)}
 function homeUI(){ $('sizes').innerHTML=[5,10,15].map((n,i)=>`<button class="size ${config.n===n?'sel':''}" data-size="${n}"><span class="dots">${Array.from({length:25},(_,j)=>`<i class="${(j*3+i*5)%7<3?'on':''}"></i>`).join('')}</span>${['EASY','NORMAL','HARD'][i]}<small>${n} × ${n}</small></button>`).join('');$('level').value=config.level;$('lvlabel').textContent='Lv.'+config.level;$('auto').classList.toggle('on',config.auto);$('auto').setAttribute('aria-checked',config.auto);$('resume').hidden=!safeGet('nyancross-save',null);$('count').textContent=`(${collection.length})`;safeSet('nyancross-config',config)}
 $('sizes').onclick=e=>{let b=e.target.closest('[data-size]');if(b){config.n=+b.dataset.size;homeUI()}};$('level').oninput=e=>{config.level=+e.target.value;$('lvlabel').textContent='Lv.'+config.level;safeSet('nyancross-config',config)};$('auto').onclick=()=>{config.auto=!config.auto;homeUI()};
-function elapsed(){return g?g.elapsed+(clockStart?Date.now()-clockStart:0):0}function time(ms){let s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}function stopClock(){if(g&&clockStart)g.elapsed=elapsed();clockStart=0}function runClock(){if(!clockStart)clockStart=Date.now()}function save(){if(g){safeSet('nyancross-save',{...g,elapsed:elapsed()})}}function begin(n,level,auto,round=1,exclude=[]){withPortalStart(()=>beginNow(n,level,auto,round,exclude))}function beginNow(n,level,auto,round=1,exclude=[]){stopClock();let p=generate(n,level,seed(),exclude);g={p,level,auto,round,portal:portal.startIdentity(),elapsed:0,marks:Array(n*n).fill(0),hints:0,exclude:[...exclude,p.a.join('')].slice(-35)};history=[];hintIndex=-1;tool=1;show('play');renderBoard();runClock();save()}
+function elapsed(){return g?g.elapsed+(clockStart?Date.now()-clockStart:0):0}function time(ms){let s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}function stopClock(){if(g&&clockStart)g.elapsed=elapsed();clockStart=0}function runClock(){if(!clockStart)clockStart=Date.now()}function save(){if(g){safeSet('nyancross-save',{...g,elapsed:elapsed()})}}let panMode=false;
+function setPan(v){panMode=!!v;$('board').classList.toggle('pan',panMode);$('panToggle').textContent=panMode?'■ 塗るモード':'✋ 盤面を移動';$('panNote').textContent=panMode?'スワイプで盤面を移動':'塗るモード';}
+$('panToggle').onclick=()=>setPan(!panMode);
+function begin(n,level,auto,round=1,exclude=[],endless=false,base=n){withPortalStart(()=>beginNow(n,level,auto,round,exclude,endless,base))}
+function beginNow(n,level,auto,round=1,exclude=[],endless=false,base=n){stopClock();let p=endless?generateEndless(n,level,seed(),exclude):generate(n,level,seed(),exclude);g={p,level,auto,round,endless,base,portal:portal.startIdentity(),elapsed:0,marks:Array(n*n).fill(0),hints:0,exclude:[...exclude,p.a.join('')].slice(-100)};setPan(false);$('boardScroll').scrollTop=0;$('boardScroll').scrollLeft=0;history=[];hintIndex=-1;tool=1;show('play');renderBoard();runClock();save()}
 function modal(title,body,yes,action,no='もどる',cancel=null){$('modalTitle').textContent=title;$('modalBody').textContent=body;$('modalYes').textContent=yes;$('modalNo').textContent=no;$('modalNo').hidden=!no;modalAction=action;modalCancel=cancel;$('overlay').hidden=false}function closeModal(){ $('overlay').hidden=true;modalAction=null;modalCancel=null}$('modalYes').onclick=()=>{let a=modalAction;closeModal();a?.()};$('modalNo').onclick=()=>{let a=modalCancel;closeModal();a?.()};
-$('start').onclick=()=>{let start=()=>begin(config.n,config.level,config.auto);if(safeGet('nyancross-save',null))modal('新しくあそぶ？','途中の問題は上書きされるよ。','はじめる',start);else start()};$('resume').onclick=()=>withPortalStart(()=>{g=safeGet('nyancross-save',null);if(!g)return;if(g.portal&&portal.hasSession()&&g.portal.playerUid!==portal.currentUid())g.portal.invalidated=true;history=[];hintIndex=-1;tool=1;show('play');renderBoard();runClock();save();checkWin()});
-function renderBoard(){let {p,level,round}=g,n=p.n,b=$('board');$('sizeTag').textContent=n+'×'+n;$('levelTag').textContent='Lv.'+level;$('round').textContent='第'+round+'問';$('rated').textContent='推理チェック済み';$('timer').textContent=time(elapsed());$('message').textContent='';b.innerHTML='';cellEls=[];rowEls=[];colEls=[];let maxR=Math.max(...p.clues[0].map(a=>a.length)),maxC=Math.max(...p.clues[1].map(a=>a.length)),font=n===15?11:n===10?13:16, w=b.clientWidth||340, left=Math.min(w*.28,Math.max(35,maxR*(font*.75+3)+6)),cell=(w-left)/n;b.style.setProperty('--n',n);b.style.setProperty('--clue',left+'px');b.style.setProperty('--cell',cell+'px');b.style.setProperty('--top',Math.max(35,maxC*(font+2)+6)+'px');b.style.setProperty('--font',font+'px');function el(tag,cls,txt){let e=document.createElement(tag);e.className=cls;if(txt!=null)e.textContent=txt;b.append(e);return e}el('div','corner','🐾');for(let j=0;j<n;j++){let e=el('div','clue col'+((j+1)%5===0?' major-r':''));p.clues[1][j].forEach(v=>{let s=document.createElement('span');s.textContent=v;e.append(s)});colEls.push(e)}for(let i=0;i<n;i++){rowEls.push(el('div','clue'+((i+1)%5===0?' major-b':''),p.clues[0][i].join(' ')));for(let j=0;j<n;j++){let k=i*n+j,e=el('button','cell'+((j+1)%5===0?' major-r':'')+((i+1)%5===0?' major-b':''));e.dataset.k=k;e.setAttribute('aria-label',`${i+1}行 ${j+1}列`);cellEls.push(e)}}setTool(tool);refresh();portalPlayLabel()}
+$('start').onclick=()=>{let start=()=>begin(config.n,config.level,config.auto);if(safeGet('nyancross-save',null))modal('新しくあそぶ？','途中の問題は上書きされるよ。','はじめる',start);else start()};$('endlessStart').onclick=()=>{const n=config.n,level=config.level;let start=()=>begin(n,level,true,1,[],true,n);if(safeGet('nyancross-save',null))modal('むげんチャレンジを始める？','途中の問題は上書きされるよ。','はじめる',start);else start()};$('resume').onclick=()=>withPortalStart(()=>{g=safeGet('nyancross-save',null);if(!g)return;if(g.portal&&portal.hasSession()&&g.portal.playerUid!==portal.currentUid())g.portal.invalidated=true;history=[];hintIndex=-1;tool=1;setPan(false);$('boardScroll').scrollTop=0;$('boardScroll').scrollLeft=0;show('play');renderBoard();runClock();save();checkWin()});
+function renderBoard(){let {p,level,round}=g,n=p.n,b=$('board');$('sizeTag').textContent=n+'×'+n;$('levelTag').textContent='Lv.'+level;$('round').textContent=(g.endless?'∞ むげん · ':'')+'第'+round+'問';$('rated').textContent='推理チェック済み';$('timer').textContent=time(elapsed());$('message').textContent='';b.innerHTML='';cellEls=[];rowEls=[];colEls=[];let maxR=Math.max(...p.clues[0].map(a=>a.length)),maxC=Math.max(...p.clues[1].map(a=>a.length)),font=n>=15?11:n===10?13:16, w=$('boardScroll').clientWidth||340, large=n>15, left=large?Math.max(48,maxR*(font*.95+4)+10):Math.min(w*.28,Math.max(35,maxR*(font*.75+3)+6)),cell=large?Math.max(26,(w-left)/n):(w-left)/n;$('boardScroll').classList.toggle('large',large);$('scrollTools').hidden=!large;b.style.width=large?(left+n*cell)+'px':'100%';if(!large)setPan(false);b.style.setProperty('--n',n);b.style.setProperty('--clue',left+'px');b.style.setProperty('--cell',cell+'px');b.style.setProperty('--top',Math.max(35,maxC*(font+2)+6)+'px');b.style.setProperty('--font',font+'px');function el(tag,cls,txt){let e=document.createElement(tag);e.className=cls;if(txt!=null)e.textContent=txt;b.append(e);return e}el('div','corner','🐾');for(let j=0;j<n;j++){let e=el('div','clue col'+((j+1)%5===0?' major-r':''));p.clues[1][j].forEach(v=>{let s=document.createElement('span');s.textContent=v;e.append(s)});colEls.push(e)}for(let i=0;i<n;i++){rowEls.push(el('div','clue'+((i+1)%5===0?' major-b':''),p.clues[0][i].join(' ')));for(let j=0;j<n;j++){let k=i*n+j,e=el('button','cell'+((j+1)%5===0?' major-r':'')+((i+1)%5===0?' major-b':''));e.dataset.k=k;e.setAttribute('aria-label',`${i+1}行 ${j+1}列`);cellEls.push(e)}}setTool(tool);refresh();portalPlayLabel()}
 function same(a,b){return a.join(',')===b.join(',')}function refresh(){if(!g)return;let n=g.p.n,done=0;g.marks.forEach((v,k)=>{let e=cellEls[k];if(!e)return;e.classList.toggle('fill',v===1);e.classList.toggle('cross',v===-1);e.classList.toggle('hinted',k===hintIndex);e.setAttribute('aria-pressed',v===1?'true':'false')});for(let d=0;d<2;d++)for(let i=0;i<n;i++){let arr=Array.from({length:n},(_,j)=>g.marks[d?j*n+i:i*n+j]);let ok=same(clues(arr),g.p.clues[d][i]);(d?colEls:rowEls)[i].classList.toggle('done',ok);if(ok)done++}$('bar').style.width=done/(n*2)*100+'%';$('progressText').textContent=done+' / '+n*2;$('undo').disabled=!history.length}
 function setTool(v){tool=v;document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('sel',+b.dataset.tool===v))}$('tools').onclick=e=>{let b=e.target.closest('[data-tool]');if(b)setTool(+b.dataset.tool)};
 function mark(k,v){if(!drag||drag.visited.has(k))return;drag.visited.add(k);if(g.marks[k]!==v){drag.before.push([k,g.marks[k]]);g.marks[k]=v;hintIndex=-1;refresh()}}
 function endDrag(){if(!drag)return;if(drag.before.length)history.push(drag.before);drag=null;refresh();save();checkWin()}
-const board=$('board');board.addEventListener('pointerdown',e=>{let c=e.target.closest('[data-k]');if(!c||currentScreen!=='play'||!$('overlay').hidden||e.button>2)return;e.preventDefault();let k=+c.dataset.k,v=e.button===2?-1:tool;drag={id:e.pointerId,visited:new Set(),before:[],v:g.marks[k]===v?0:v,last:k};board.setPointerCapture(e.pointerId);mark(k,drag.v)});board.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;let c=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-k]');if(c){let k=+c.dataset.k,n=g.p.n, x=drag.last%n,y=Math.floor(drag.last/n),tx=k%n,ty=Math.floor(k/n),dx=tx-x,dy=ty-y,steps=Math.max(Math.abs(dx),Math.abs(dy));for(let i=1;i<=steps;i++)mark(Math.round(y+dy*i/steps)*n+Math.round(x+dx*i/steps),drag.v);mark(k,drag.v);drag.last=k}});['pointerup','pointercancel','lostpointercapture'].forEach(t=>board.addEventListener(t,endDrag));board.addEventListener('contextmenu',e=>e.preventDefault());board.addEventListener('keydown',e=>{let c=e.target.closest('[data-k]');if(!c)return;let k=+c.dataset.k,n=g.p.n;if(['Enter',' '].includes(e.key)){e.preventDefault();drag={visited:new Set(),before:[]};mark(k,g.marks[k]===tool?0:tool);endDrag()}else{let delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-n,ArrowDown:n}[e.key];if(delta){e.preventDefault();cellEls[clamp(k+delta,0,n*n-1)].focus()}}});
+const board=$('board');board.addEventListener('pointerdown',e=>{let c=e.target.closest('[data-k]');if(panMode||!c||currentScreen!=='play'||!$('overlay').hidden||e.button>2)return;e.preventDefault();let k=+c.dataset.k,v=e.button===2?-1:tool;drag={id:e.pointerId,visited:new Set(),before:[],v:g.marks[k]===v?0:v,last:k};board.setPointerCapture(e.pointerId);mark(k,drag.v)});board.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;let c=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-k]');if(c){let k=+c.dataset.k,n=g.p.n, x=drag.last%n,y=Math.floor(drag.last/n),tx=k%n,ty=Math.floor(k/n),dx=tx-x,dy=ty-y,steps=Math.max(Math.abs(dx),Math.abs(dy));for(let i=1;i<=steps;i++)mark(Math.round(y+dy*i/steps)*n+Math.round(x+dx*i/steps),drag.v);mark(k,drag.v);drag.last=k}});['pointerup','pointercancel','lostpointercapture'].forEach(t=>board.addEventListener(t,endDrag));board.addEventListener('contextmenu',e=>e.preventDefault());board.addEventListener('keydown',e=>{let c=e.target.closest('[data-k]');if(!c)return;let k=+c.dataset.k,n=g.p.n;if(['Enter',' '].includes(e.key)){e.preventDefault();drag={visited:new Set(),before:[]};mark(k,g.marks[k]===tool?0:tool);endDrag()}else{let delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-n,ArrowDown:n}[e.key];if(delta){e.preventDefault();cellEls[clamp(k+delta,0,n*n-1)].focus()}}});
 $('undo').onclick=()=>{let h=history.pop();if(h){h.forEach(([k,v])=>g.marks[k]=v);hintIndex=-1;refresh();save()}};$('hint').onclick=()=>{if(!g)return;let wrong=g.marks.findIndex((v,k)=>v!==0&&v!==(g.p.a[k]?1:-1));let k=wrong>=0?wrong:g.marks.findIndex((v,k)=>v===0&&g.p.a[k]);if(k<0)k=g.marks.findIndex(v=>v===0);if(k<0)return;history.push([[k,g.marks[k]]]);g.marks[k]=g.p.a[k]?1:-1;g.hints++;hintIndex=k;$('message').textContent='ヒント：1マスおてつだいしたよ';refresh();save();checkWin()};
-$('back').onclick=()=>{stopClock();save();show('home')};$('pause').onclick=()=>{stopClock();save();modal('ひとやすみ','時間は止まっているよ。','つづける',runClock,'ホームへ',()=>show('home'))};$('new').onclick=()=>{stopClock();save();modal('お題を変更する？','今の問題の進み具合はリセットされるよ。','変更する',()=>begin(g.p.n,g.level,g.auto,g.round,g.exclude),'もどる',runClock)};
+$('back').onclick=()=>{stopClock();save();show('home')};$('pause').onclick=()=>{stopClock();save();modal('ひとやすみ','時間は止まっているよ。','つづける',runClock,'ホームへ',()=>show('home'))};$('new').onclick=()=>{stopClock();save();modal('お題を変更する？','今の問題の進み具合はリセットされるよ。','変更する',()=>begin(g.p.n,g.level,g.auto,g.round,g.exclude,!!g.endless,g.base||g.p.n),'もどる',runClock)};
 function art(el,p){el.style.setProperty('--n',p.n);el.innerHTML=p.a.map((v,k)=>`<i style="background:${v?p.color:((k+Math.floor(k/p.n))%2?'#fff6f8':'#f8e8ed')}"></i>`).join('')}
-function checkWin(){if(!g||currentScreen!=='play'||!g.p.a.every((v,k)=>(g.marks[k]===1)===!!v))return;stopClock();let p=g.p,key=p.n+':'+p.a.join(''),newItem=!collection.some(x=>x.key===key);if(newItem){collection.push({key,n:p.n,a:p.a,name:p.name,category:p.category,color:p.color});safeSet('nyancross-book',collection)}let bestkey=p.n+':'+g.level,best=bests[bestkey],record=g.hints===0&&(best==null||g.elapsed<best);if(record){bests[bestkey]=g.elapsed;safeSet('nyancross-bests',bests)}recordPortalClear(g);safeSet('nyancross-save',null);art($('winart'),p);$('winname').textContent=p.name;$('wincat').textContent=p.category+(newItem?' · ずかんに登録！':' · 登録済み');$('winstats').textContent='タイム '+time(g.elapsed)+' ／ ヒント '+g.hints+'回';$('best').textContent=record?'自己ベスト更新！':best!=null?'自己ベスト '+time(best):'ヒントなしで自己ベストに挑戦！';$('nextinfo').textContent='次のお題：Lv.'+Math.min(10,g.level+(g.auto?1:0));show('win')}
-$('next').onclick=()=>begin(g.p.n,Math.min(10,g.level+(g.auto?1:0)),g.auto,g.round+1,g.exclude);$('winhome').onclick=()=>show('home');$('book').onclick=()=>show('library');$('libback').onclick=()=>show('home');function renderLibrary(){let e=$('collection');$('libcount').textContent=collection.length+' 枚のイラストを発見！';e.innerHTML='';if(!collection.length){e.textContent='まだ空っぽ。パズルを解いて集めよう！';return}for(let p of [...collection].reverse()){let item=document.createElement('div');item.className='item';let a=document.createElement('div');a.className='art';art(a,p);item.append(a,document.createTextNode(p.name+' · '+p.n+'×'+p.n));e.append(item)}}$('help').onclick=()=>modal('あそびかた','数字は連続して塗るマスの数。数字が複数あるときは間に1マス以上の空白が必要だよ。塗らない場所には×をつけよう。すべての塗るマスが合えばクリア！','わかった',()=>{},'');setInterval(()=>{if(currentScreen==='play'&&g){$('timer').textContent=time(elapsed());if(clockStart&&Math.floor(elapsed()/1000)%5===0)save()}},500);window.addEventListener('pagehide',()=>{if(currentScreen==='play')save()});window.addEventListener('resize',()=>{if(currentScreen==='play'&&g&&!drag)renderBoard()});homeUI();void portal.refresh();
+function checkWin(){if(!g||currentScreen!=='play'||!g.p.a.every((v,k)=>(g.marks[k]===1)===!!v))return;stopClock();let p=g.p,key=p.n+':'+p.a.join(''),newItem=!collection.some(x=>x.key===key);if(newItem){collection.push({key,n:p.n,a:p.a,name:p.name,category:p.category,color:p.color});safeSet('nyancross-book',collection)}let bestkey=(g.endless?'endless:':'')+p.n+':'+g.level,best=bests[bestkey],record=g.hints===0&&(best==null||g.elapsed<best);if(record){bests[bestkey]=g.elapsed;safeSet('nyancross-bests',bests)}recordPortalClear(g);safeSet('nyancross-save',null);art($('winart'),p);$('winname').textContent=p.name;$('wincat').textContent=p.category+(newItem?' · ずかんに登録！':' · 登録済み');$('winstats').textContent='タイム '+time(g.elapsed)+' ／ ヒント '+g.hints+'回';$('best').textContent=record?'自己ベスト更新！':best!=null?'自己ベスト '+time(best):'ヒントなしで自己ベストに挑戦！';if(g.endless){const nextN=endlessSize(g.base||p.n,g.round+1);$('nextinfo').textContent='次のお題：Lv.'+(g.level+1)+' · '+nextN+'×'+nextN;}else $('nextinfo').textContent='次のお題：Lv.'+Math.min(10,g.level+(g.auto?1:0));show('win')}
+$('next').onclick=()=>{if(g.endless){const base=g.base||g.p.n;begin(endlessSize(base,g.round+1),g.level+1,true,g.round+1,g.exclude,true,base);}else begin(g.p.n,Math.min(10,g.level+(g.auto?1:0)),g.auto,g.round+1,g.exclude);};$('winhome').onclick=()=>show('home');$('book').onclick=()=>show('library');$('libback').onclick=()=>show('home');function renderLibrary(){let e=$('collection');$('libcount').textContent=collection.length+' 枚のイラストを発見！';e.innerHTML='';if(!collection.length){e.textContent='まだ空っぽ。パズルを解いて集めよう！';return}for(let p of [...collection].reverse()){let item=document.createElement('div');item.className='item';let a=document.createElement('div');a.className='art';art(a,p);item.append(a,document.createTextNode(p.name+' · '+p.n+'×'+p.n));e.append(item)}}$('help').onclick=()=>modal('あそびかた','数字は連続して塗るマスの数。数字が複数あるときは間に1マス以上の空白が必要だよ。塗らない場所には×をつけよう。すべての塗るマスが合えばクリア！','わかった',()=>{},'');setInterval(()=>{if(currentScreen==='play'&&g){$('timer').textContent=time(elapsed());if(clockStart&&Math.floor(elapsed()/1000)%5===0)save()}},500);window.addEventListener('pagehide',()=>{if(currentScreen==='play')save()});window.addEventListener('resize',()=>{if(currentScreen==='play'&&g&&!drag)renderBoard()});homeUI();void portal.refresh();
 </script></body></html>
