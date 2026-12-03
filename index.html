@@ -11,6 +11,135 @@
 <section class="screen" id="win" hidden><div class="brand"><div class="cat">🐾</div><h1>くりあー！</h1><div class="sub">おめでとうにゃ！</div></div><div class="panel stack center"><div id="winart" class="art"></div><div class="big" id="winname"></div><div id="wincat" class="muted"></div><div id="winstats"></div><div id="best" class="muted"></div><div id="nextinfo" class="tag"></div><div id="portalWin" class="portalbox muted" aria-live="polite"></div><button class="primary" id="next">つぎのお題へ！</button><button id="winhome">ホームへ</button></div></section>
 <section class="screen" id="library" hidden><div class="header"><button id="libback">‹</button><div class="big">イラストずかん</div></div><div class="panel"><div id="libcount" class="muted"></div><div id="collection" class="collection"></div></div></section><section class="screen" id="watch" hidden><div class="brand"><div class="cat">🐱</div><h1>にゃんクロス</h1><div class="sub">観戦専用 · プレイ操作はできません</div></div><div class="panel watchpanel"><div class="watchhead"><a href="https://anmilited.github.io/nyan-portal/">‹ 観戦広場へ</a><span class="watchbadge">観戦中</span><strong id="watchTime">--:--</strong></div><div id="watchStatus" class="watchstatus" role="status">観戦データを読み込み中…</div><div id="watchInfo" class="muted"></div><div id="watchNav" class="scrollnav" hidden><button data-watch-dx="-1" data-watch-dy="0" aria-label="左へ">←</button><button data-watch-dx="0" data-watch-dy="-1" aria-label="上へ">↑</button><button data-watch-dx="0" data-watch-dy="1" aria-label="下へ">↓</button><button data-watch-dx="1" data-watch-dy="0" aria-label="右へ">→</button></div><div class="zoomtools" id="watchZoom" hidden><button data-zoom="out" aria-label="盤面を縮小">−</button><span data-zoom-label aria-live="off">100%</span><button data-zoom="in" aria-label="盤面を拡大">＋</button><button data-zoom="fit" aria-pressed="false">全体表示</button><button data-zoom="normal">標準</button><span class="muted">2本指で拡大・縮小 / PCは Ctrl＋ホイール</span></div><div id="watchScroll" class="boardscroll large" hidden><div id="watchBoard" class="board watchboard" aria-label="観戦盤面"></div></div><button id="watchRetry" hidden>再接続</button></div><div class="foot">観戦者は戦績・セーブに影響しません</div></section></main><div id="overlay" class="overlay" hidden><div class="panel stack center"><div id="modalTitle" class="big"></div><div id="modalBody"></div><button id="modalYes" class="primary">OK</button><button id="modalNo">もどる</button></div></div>
 <script>
+// Small profile-slot adapter for Phase 3a. No background polling, no raw storage scan.
+function createProfileSlot({game,slot,storage,load,normalize,defaults,legacy,merge=null,beforeStage=null,onState=()=>{},clock=Date.now,uuid=()=>crypto.randomUUID()}){
+ const prefix=`nyan-cloud-profile-v1:${game}:${slot}:`;
+ let uid=null,client=null,busy=null,timer=null,epoch=0,lastCheck=-Infinity;
+ const key=u=>prefix+u;
+ const read=u=>{if(!u)return null;const raw=storage.getItem(key(u));if(raw===null)return null;const x=JSON.parse(raw);if(!x||x.value===undefined||typeof x.dirty!=='boolean')throw Error('LOCAL_SAVE_CORRUPT');return {...x,value:normalize(x.value)}};
+ const write=(u,x)=>storage.setItem(key(u),JSON.stringify(x));
+ const notify=(status)=>{let value;try{value=read(uid)?.value??defaults()}catch{status='local_error';value=defaults()}onState({uid,status,value})};
+ const valid=()=>uid&&client?.uid===uid;
+ const clear=()=>{if(timer!==null)clearTimeout(timer);timer=null};
+ function bind(next){if(next===uid)return;epoch++;clear();client?.close();client=null;busy=null;uid=next||null;lastCheck=-Infinity;notify(uid?'local':'guest')}
+ function get(owner=uid){try{return read(owner)?.value??defaults()}catch{return defaults()}}
+ function set(owner,value){
+  if(!owner)return false;
+  const old=read(owner),v=normalize(value);
+  if(old&&JSON.stringify(old.value)===JSON.stringify(v))return true;
+  const stamp=uuid(),barriers=[...(old?.barriers??[])];if(v===null){if(barriers.length>=32)throw Error('TERMINAL_QUEUE_LIMIT');barriers.push({value:null,stamp})}write(owner,{value:v,dirty:true,token:old?.token??null,stamp,barriers});
+  if(owner===uid){notify('pending');schedule()}return true;
+ }
+ function schedule(){if(!uid||timer!==null)return;timer=setTimeout(()=>{timer=null;void sync({force:true})},31000)}
+ async function sync({force=false,importLegacy=false,acceptRemote=false,critical=false}={}){
+  if(!uid)return;if(busy)return busy;
+  if(!force&&clock()-lastCheck<30000)return;
+  clear();const u=uid,e=epoch;lastCheck=clock();const current=()=>uid===u&&epoch===e;
+  const job=(async()=>{
+   try{
+    if(!client){const m=await load();const c=await m.openCloudSave({game});if(!current()||!c||c.uid!==u){c?.close();if(current())notify('unavailable');return}client=c}
+    if(!valid())return;
+    let s=await client.hydrate(slot);if(!current())return;
+    if(['offline','unavailable','changed_retry'].includes(s.status)){notify(s.status);return}
+    let local=read(u);
+    if(s.status==='conflict'&&!acceptRemote){
+     if(!merge||!local?.dirty){notify('conflict');return}
+     // Monotonic records only: archive stale journal, then merge maxima against fresh cloud.
+     const before=local.stamp;const saved=local;
+     s=await client.acceptRemote(slot,s.token);if(!current())return;
+     if(s.status!=='synced'||!s.record||read(u)?.stamp!==before){notify('conflict');return}
+     local={...saved,value:normalize(merge(saved.value,normalize(JSON.parse(s.record.payload)))),token:s.token,stamp:uuid()};write(u,local);
+    }
+    if(acceptRemote){
+     if(local)write(u+':archive:'+uuid(),local);
+     s=await client.acceptRemote(slot,s.token);if(!current())return;
+     if(s.status!=='synced'){notify(s.status);return}
+     const latest=read(u);if(latest?.stamp!==local?.stamp){notify('conflict');return}
+     write(u,{value:s.record?normalize(JSON.parse(s.record.payload)):defaults(),dirty:false,token:s.token,stamp:uuid()});notify('synced');return;
+    }
+    // Do not silently attach unowned legacy data. Explicit import is allowed only for an empty cloud slot.
+    if(importLegacy&&!s.record&&!local?.dirty&&(!local||JSON.stringify(local.value)===JSON.stringify(defaults()))){const v=legacy();if(v!==null){write(u,{value:normalize(v),dirty:true,token:s.token,stamp:uuid()});local=read(u)}}
+    if(!local?.dirty){
+     const value=s.record?normalize(JSON.parse(s.record.payload)):local?.value??defaults();
+     write(u,{value,dirty:s.pending,token:s.token,stamp:uuid()});local=read(u);
+    }
+    if(local.dirty){
+     if(local.token!==s.token){
+      if(!local.barriers?.length&&s.record&&!s.pending&&JSON.stringify(local.value)===JSON.stringify(normalize(JSON.parse(s.record.payload)))){write(u,{...local,token:s.token,dirty:false});notify('synced');return}
+      if(!s.record&&!s.revision){/* first offline edit against empty cloud */}
+      else if(merge&&!s.pending){local={...local,value:normalize(merge(local.value,normalize(JSON.parse(s.record.payload)))),token:s.token,stamp:uuid()};write(u,local)}
+      else{notify('conflict');return}
+     }
+     const barrier=local.barriers?.[0],before=barrier?.stamp??local.stamp,value=barrier?null:local.value;
+     if(beforeStage&&!await beforeStage({value,owner:u})){if(current())notify('pending');return}if(!current())return;
+     try{s=await client.stage(slot,{expectedToken:s.token,payload:JSON.stringify(value),status:value===null?'tombstone':'active'})}catch(e){if(e.message!=='TERMINAL_PENDING')throw e;s=await client.flush(slot,{critical:true});if(!current())return;const latest=read(u);if(latest)write(u,{...latest,token:s.token});notify(s.status);if(['synced','unchanged'].includes(s.status))schedule();return}if(!current())return;
+     let latest=read(u);if(latest?.stamp===before)write(u,{...latest,token:s.token});
+     s=await client.flush(slot,{critical:critical||!!barrier});if(!current())return;
+     latest=read(u);
+     const confirmed=['synced','unchanged'].includes(s.status);if(latest){const remaining=confirmed&&barrier?(latest.barriers??[]).filter(x=>x.stamp!==barrier.stamp):latest.barriers??[];const dirty=!confirmed||latest.stamp!==before||remaining.length>0;write(u,{...latest,token:s.token,dirty,barriers:remaining});if(confirmed&&dirty||s.status==='deferred')schedule();if(confirmed&&dirty){notify('pending');return}}
+    }
+    notify(s.status);
+   }catch(e){if(current())notify(e.message==='AUTH_CHANGED'?'auth_changed':['LEGACY_BASE_CONFLICT','RESULT_CONFLICT','LOCAL_STALE'].includes(e.message)?'conflict':'local_error')}
+  })();
+  busy=job;try{await job}finally{if(busy===job)busy=null}
+ }
+ return {bind,get,set,sync,isDirty:owner=>{try{return !!read(owner)?.dirty}catch{return false}},get uid(){return uid}};
+}
+
+// Local only. Never upload backup contents or scan unrelated browser storage.
+function buildMigrationBackup({game,uid,storage,legacyKeys,scopedKeys,now=()=>new Date().toISOString()}){
+ if(!uid||!['jara','pazu','cross','hunt','cube','dungeon'].includes(game))throw Error('BACKUP_OWNER_REQUIRED');
+ const collect=keys=>Object.fromEntries([...new Set(keys)].map(k=>{if(typeof k!=='string'||!k)throw Error('INVALID_BACKUP_KEY');return [k,storage.getItem(k)]}).filter(([,v])=>v!==null));
+ return {format:'nyan-cloud-migration-backup',version:1,game,uid,createdAt:now(),legacy:collect(legacyKeys),scoped:collect(scopedKeys)};
+}
+function downloadMigrationBackup(input){
+ const backup=buildMigrationBackup(input),blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=input.game+'-migration-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+ // Restore is deliberately local-only and non-destructive. Never replace another record.
+function restoreMigrationBackup({backup,game,uid,storage,legacyKeys,scopedKeys}){
+ if(!backup||backup.format!=='nyan-cloud-migration-backup'||backup.version!==1||backup.game!==game||backup.uid!==uid||!uid)throw Error('BACKUP_OWNER_OR_FORMAT');
+ const entries=[];
+ for(const [name,keys] of [['legacy',legacyKeys],['scoped',scopedKeys]]){
+  const group=backup[name];if(!group||typeof group!=='object'||Array.isArray(group))throw Error('BACKUP_FORMAT');
+  for(const [k,v] of Object.entries(group)){
+   if(!keys.includes(k)||typeof v!=='string'||v.length>12000000)throw Error('BACKUP_KEY_OR_LIMIT');
+   const old=storage.getItem(k);if(old!==null&&old!==v)throw Error('BACKUP_DESTINATION_OCCUPIED');
+   if(old===null)entries.push([k,v]);
+  }
+ }
+ const written=[];try{for(const [k,v] of entries){storage.setItem(k,v);written.push(k)}}catch(e){for(const k of written.reverse())storage.removeItem(k);throw e}
+ return written.length;
+}
+function chooseMigrationBackup(input){
+ const f=document.createElement('input');f.type='file';f.accept='application/json,.json';
+ f.onchange=async()=>{try{const file=f.files?.[0];if(!file)return;if(file.size>48000000)throw Error('BACKUP_FILE_LIMIT');
+ const backup=JSON.parse(await file.text());const portal=await import('https://anmilited.github.io/nyan-portal/portal-sdk.js');const player=await portal.getPortalPlayer();if(player?.uid!==input.uid)throw Error('BACKUP_OWNER_CHANGED');if(!confirm('同じ共通IDのバックアップを空いている端末保存領域に復元します。既存の記録は上書きしません。続けますか？'))return;
+ const count=restoreMigrationBackup({...input,backup});alert(count+'件の端末データを復元しました。次回起動時にクラウドとの整合を確認します。');location.reload();
+ }catch(e){alert('復元を停止しました。既存データは上書きしていません。 '+e.message)}};f.click();
+}
+
+function backupLegacyKeys(uid){return ['nyancross-config','nyancross-book','nyancross-bests','nyancross-save','nyancross-color-save','nyancross-demon-save']}
+function makePuzzleSync({game,anchor,slots,onChange=()=>{},canApply=()=>true,storage=localStorage,load=()=>import('https://anmilited.github.io/nyan-portal/cloud-save-sdk.js')}){
+ if(new URLSearchParams(location.search).get('cloud-sync-preview')!=='1')return null;
+ let uid=null;const profiles={},states={};const root=document.createElement('div');root.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;padding:8px 0';
+ const status=document.createElement('span');status.setAttribute('role','status');
+ function btn(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b}
+ const refresh=btn('同期する',()=>{if(canApply())sync(true)});
+ const migrate=btn('旧データを引き継ぐ',()=>{if(canApply()&&uid&&confirm('この端末の旧データが現在のID本人のものだと確認しましたか？ 空のクラウド枠だけに取り込みます。旧データは残します。'))for(const p of Object.values(profiles))void p.sync({force:true,importLegacy:true})});
+ const remote=btn('競合：クラウドを採用',()=>{if(canApply()&&confirm('競合した端末データをこの端末に退避し、クラウド側を採用しますか？'))for(const [slot,p] of Object.entries(profiles))if(states[slot]==='conflict')void p.sync({force:true,acceptRemote:true})});
+ const exportLocal=btn('端末データを書き出す',()=>{if(!uid)return;const data=Object.fromEntries(Object.entries(profiles).map(([k,p])=>[k,p.get(uid)]));const blob=new Blob([JSON.stringify({version:1,game,slots:data},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=game+'-cloud-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+ const backup=btn('移行前バックアップ',()=>{if(uid)downloadMigrationBackup({game,uid,storage,legacyKeys:backupLegacyKeys(uid),scopedKeys:Object.keys(profiles).map(slot=>'nyan-cloud-profile-v1:'+game+':'+slot+':'+uid)})});const recover=btn('バックアップ復元',()=>{if(uid&&canApply())chooseMigrationBackup({game,uid,storage,legacyKeys:backupLegacyKeys(uid),scopedKeys:Object.keys(profiles).map(slot=>'nyan-cloud-profile-v1:'+game+':'+slot+':'+uid)})});root.append(status,refresh,migrate,remote,exportLocal,backup,recover);anchor.after(root);
+ function label(){const v=Object.values(states);status.textContent=!uid?'クラウド同期：ゲスト':v.includes('conflict')?'クラウド同期：競合あり・端末データ保持中':v.some(x=>['offline','unavailable','local_error','auth_changed'].includes(x))?'クラウド同期：未接続・端末保存':v.some(x=>['pending','deferred','changed_retry','local'].includes(x))?'クラウド同期：確認・送信待ち':'クラウド同期：確認済み';refresh.hidden=migrate.hidden=exportLocal.hidden=backup.hidden=recover.hidden=!uid;remote.hidden=!uid||!v.includes('conflict')}
+ for(const [slot,opt] of Object.entries(slots))profiles[slot]=createProfileSlot({game,slot,storage,load,...opt,onState:s=>{if(s.uid!==uid)return;states[slot]=s.status;label();if(canApply())onChange(slot,s.value,s.status)}});
+ function bind(next){next=next||null;if(next===uid)return;uid=next;for(const p of Object.values(profiles))p.bind(uid);label();if(uid)sync()}
+ function sync(force=false){if(!uid)return;for(const p of Object.values(profiles))void p.sync({force})}
+ function set(slot,owner,value,{critical=value===null}={}){if(!owner)return false;try{const p=profiles[slot],saved=p.set(owner,value);if(saved&&critical&&uid===owner){void (async()=>{await p.sync({force:true,critical:true});if(uid===owner&&p.isDirty(owner))await p.sync({force:true,critical:true})})()}return saved}catch{status.textContent='クラウド同期：端末保存に失敗';return false}}
+ label();return {bind,sync,set,get:(slot,owner=uid)=>profiles[slot].get(owner),get uid(){return uid}};
+}
+
+
 
 const CROSS_LIVE_SDK="https://anmilited.github.io/nyan-portal/spectate-sdk.js";
 const CROSS_PORTAL_URL="https://anmilited.github.io/nyan-portal/";
@@ -515,7 +644,40 @@ function generateDemon(n,lv,seed,exclude=[]){
  return {n,a:best.a,clues:best.cs,types:best.types,rating:best.rating,demon:true,colors:C,shapes:S,palette:demonColors.slice(0,C),glyphs:demonShapes.slice(0,S),name:"魔王の封印 Lv."+lv,category:"論理の迷宮",color:demonColors[0],seed,masked};
 }
 
-const safeGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},safeSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};let config=safeGet('nyancross-config',{n:10,level:1,auto:true}), collection=safeGet('nyancross-book',[]),bests=safeGet('nyancross-bests',{}),g=null,tool=1,history=[],drag=null,cellEls=[],rowEls=[],colEls=[],currentScreen='home',clockStart=0,modalAction=null,modalCancel=null,hintIndex=-1;const seed=()=>Math.floor(Math.random()*4294967296)>>>0;
+let cloud=null,cloudRunOwner=null;
+const legacyGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const defaultConfig=()=>({n:10,level:1,auto:true});
+const configNorm=v=>({n:[5,10,15].includes(v?.n)?v.n:10,level:liveInt(v?.level,1,10)?v.level:1,auto:v?.auto!==false});
+const keySlot=k=>({'nyancross-config':'settings','nyancross-book':'records','nyancross-bests':'records','nyancross-save':'normal','nyancross-color-save':'color','nyancross-demon-save':'demon'})[k];
+function safeGet(k,d){const slot=keySlot(k);if(!cloud?.uid||!slot)return legacyGet(k,d);const v=cloud.get(slot);return (k==='nyancross-book'?v?.collection:k==='nyancross-bests'?v?.bests:v)??d}
+function safeSet(k,v){const slot=keySlot(k),owner=slot==='settings'?cloud?.uid:cloudRunOwner;if(cloud&&slot&&owner){if(slot==='records'){const old=cloud.get(slot,owner);cloud.set(slot,owner,k==='nyancross-book'?{...old,collection:v}:{...old,bests:v})}else cloud.set(slot,owner,v);return}try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
+function crossArtNorm(p){
+ const hex=c=>typeof c==='string'&&/^#[0-9a-fA-F]{6}$/.test(c);
+ if(!p||![5,10,15,20,25,30,35,40].includes(p.n)||!Array.isArray(p.a)||p.a.length!==p.n*p.n||typeof p.name!=='string'||p.name.length>200||typeof p.category!=='string'||p.category.length>200||!hex(p.color))throw Error('INVALID_PUZZLE');
+ const palette=p.palette;if(palette!==undefined&&(!Array.isArray(palette)||palette.length<1||palette.length>15||!palette.every(hex)))throw Error('INVALID_PALETTE');
+ if(p.demon&&(!palette||!Array.isArray(p.glyphs)||p.glyphs.length<1||p.glyphs.length>5||!p.glyphs.every(g=>LIVE_GLYPHS.includes(g))||p.colors!==palette.length||p.shapes!==p.glyphs.length))throw Error('INVALID_DEMON');
+ const max=p.demon?p.colors*p.shapes:palette?.length??1;if(!p.a.every(v=>liveInt(v,0,max)))throw Error('INVALID_ANSWER');
+ return {n:p.n,a:p.a,name:p.name,category:p.category,color:p.color,...(palette?{palette}:{}),...(p.demon?{demon:true,shapes:p.shapes,colors:p.colors,glyphs:p.glyphs}:{})};
+}
+function crossRecordsNorm(v){
+ if(v==null)return {collection:[],bests:{}};
+ if(!Array.isArray(v.collection)||!v.bests||typeof v.bests!=='object'||Array.isArray(v.bests))throw Error('INVALID_RECORDS');
+ const collection=v.collection.map(p=>{const a=crossArtNorm(p);return {...a,key:puzzleKey(a)}});
+ const bests=Object.fromEntries(Object.entries(v.bests).filter(([k,x])=>/^(?:(?:demon|color|endless):)?[0-9]+:[0-9]+$/.test(k)&&liveInt(x,0,Number.MAX_SAFE_INTEGER)));
+ return {collection:[...new Map(collection.map(p=>[p.key,p])).values()],bests};
+}
+function mergeCross(a,b){const c=new Map(b.collection.map(x=>[x.key,x]));for(const p of a.collection)c.set(p.key,p);const bests={...b.bests};for(const [k,v] of Object.entries(a.bests))bests[k]=Math.min(bests[k]??v,v);return {collection:[...c.values()],bests}}
+function crossRunNorm(v,slot){
+ if(v===null)return null;
+ const p=crossArtNorm(v?.p),max=p.demon?p.colors*p.shapes:p.palette?.length??1;
+ if((slot==='demon')!==!!v.demonMode||(slot==='color')!==!!v.colorMode||!!v.demonMode!==!!p.demon||!!v.colorMode!==!!p.palette&&!p.demon&&slot!=='demon'||!Array.isArray(v.marks)||v.marks.length!==p.n*p.n||!v.marks.every(x=>liveInt(x,-1,max))||!liveInt(v.level,1,Number.MAX_SAFE_INTEGER)||!liveInt(v.round,1,Number.MAX_SAFE_INTEGER)||!liveInt(v.elapsed,0,Number.MAX_SAFE_INTEGER)||!liveInt(v.hints,0,Number.MAX_SAFE_INTEGER)||!Array.isArray(v.exclude)||v.exclude.length>100||!v.exclude.every(x=>typeof x==='string'&&x.length<=8000))throw Error('INVALID_RUN');
+ const types=v.p.types;if(p.demon&&(!Array.isArray(types)||types.length!==2||!types.every(row=>Array.isArray(row)&&row.length===p.n&&row.every(x=>liveInt(x,0,2)))))throw Error('INVALID_CLUE_TYPE');
+ const clues=p.demon?demonClueSet(p.a,p.n,types,p.shapes):p.palette?colorClueSet(p.a,p.n):clueSet(p.a,p.n);
+ const identity=v.portal;const portal=identity&&typeof identity.playerUid==='string'&&/^[A-Za-z0-9_-]{8,100}$/.test(identity.resultId)?{playerUid:identity.playerUid,resultId:identity.resultId,invalidated:!!identity.invalidated}:null;
+ return {p:{...p,clues,...(p.demon?{types,masked:liveInt(v.p.masked,0,80)?v.p.masked:0}:{}),rating:{passes:liveInt(v.p.rating?.passes,0,10000)?v.p.rating.passes:0},seed:liveInt(v.p.seed,0,4294967295)?v.p.seed:0},level:v.level,round:v.round,elapsed:v.elapsed,hints:v.hints,marks:v.marks,exclude:v.exclude,auto:!!v.auto,endless:!!v.endless,base:[5,10,15].includes(v.base)?v.base:15,colorMode:!!v.colorMode,demonMode:!!v.demonMode,portal};
+}
+function loadCloudHome(){if(!cloud?.uid)return;config=cloud.get('settings');const r=cloud.get('records');collection=r.collection;bests=r.bests;if(currentScreen==='home')homeUI();else if(currentScreen==='library')renderLibrary()}
+let config=safeGet('nyancross-config',{n:10,level:1,auto:true}), collection=safeGet('nyancross-book',[]),bests=safeGet('nyancross-bests',{}),g=null,tool=1,history=[],drag=null,cellEls=[],rowEls=[],colEls=[],currentScreen='home',clockStart=0,modalAction=null,modalCancel=null,hintIndex=-1;const seed=()=>Math.floor(Math.random()*4294967296)>>>0;
 
 function createCrossPortal({load,storage,deadline,onState,onAuthChange,onResult}){
  const prefix="nyancross-portal-pending-v1:";
@@ -607,7 +769,7 @@ function portalPlayLabel(){
 }
 function invalidatePortalRun(uid){
  if(crossLive.enabled()&&((g?.portal&&g.portal.playerUid!==uid)||!uid))crossLive.stop(true);
- for(const key of ["nyancross-save","nyancross-color-save","nyancross-demon-save"]){const saved=safeGet(key,null);
+ if(!cloud)for(const key of ["nyancross-save","nyancross-color-save","nyancross-demon-save"]){const saved=safeGet(key,null);
  if(saved?.portal&&!saved.portal.invalidated&&saved.portal.playerUid!==uid){saved.portal.invalidated=true;safeSet(key,saved);}}
  if(g?.portal&&!g.portal.invalidated&&g.portal.playerUid!==uid&&currentScreen!=="win"){
   g.portal.invalidated=true;portalPlayLabel();
@@ -623,7 +785,7 @@ const portal=createCrossPortal({
   $("portalLink").textContent=player?"ポータル・ランキングへ":"ポータルで登録・ログイン";
   $("portalRetry").hidden=!pending&&phase!=="error";
   $("portalRetry").textContent=pending?"未送信の記録を再送":"連携を再確認";
-  portalPlayLabel();crossLive.sync();
+  portalPlayLabel();crossLive.sync();if(cloud&&(player||phase==='guest')){cloud.bind(player?.uid||null);if(currentScreen!=='play'){if(player)loadCloudHome();else{config=legacyGet('nyancross-config',defaultConfig());collection=legacyGet('nyancross-book',[]);bests=legacyGet('nyancross-bests',{});if(currentScreen==='home')homeUI()}}}
  },
  onAuthChange:invalidatePortalRun,
  onResult:(id,status)=>{if(id!==lastWinPortalId)return;$("portalWin").textContent=status==="saved"?"ポータルランキングに反映しました！":status==="retry"?"記録を送信できませんでした。ホームで再送できます。":"ランキングへ送信中…";}
@@ -673,9 +835,9 @@ const crossLive=createCrossBroadcast({
   const a=$("liveShare");a.hidden=state!=="live";if(state==="live")a.href=url;else a.removeAttribute("href");
  }});
 for(const id of ["liveHome","livePlay"])$(id).onchange=e=>crossLive.setConsent(e.target.checked);
-function show(id){if(currentScreen==="play"&&id!=="play")crossLive.stop();currentScreen=id;document.body.classList.toggle('demon-mode',!!g?.demonMode&&(id==='play'||id==='win'));document.querySelectorAll('.screen').forEach(s=>s.hidden=s.id!==id);if(id==='home')homeUI();if(id==='library')renderLibrary();window.scrollTo(0,0)}
-function homeUI(){ $('sizes').innerHTML=[5,10,15].map((n,i)=>`<button class="size ${config.n===n?'sel':''}" data-size="${n}"><span class="dots">${Array.from({length:25},(_,j)=>`<i class="${(j*3+i*5)%7<3?'on':''}"></i>`).join('')}</span>${['EASY','NORMAL','HARD'][i]}<small>${n} × ${n}</small></button>`).join('');$('level').value=config.level;$('lvlabel').textContent='Lv.'+config.level;$('auto').classList.toggle('on',config.auto);$('auto').setAttribute('aria-checked',config.auto);$('resume').hidden=!safeGet(MONO_SAVE,null);$('colorResume').hidden=!safeGet(COLOR_SAVE,null);$('demonResume').hidden=!safeGet(DEMON_SAVE,null);$('count').textContent=`(${collection.length})`;safeSet('nyancross-config',config)}
-$('sizes').onclick=e=>{let b=e.target.closest('[data-size]');if(b){config.n=+b.dataset.size;homeUI()}};$('level').oninput=e=>{config.level=+e.target.value;$('lvlabel').textContent='Lv.'+config.level;safeSet('nyancross-config',config)};$('auto').onclick=()=>{config.auto=!config.auto;homeUI()};
+function show(id){if(currentScreen==="play"&&id!=="play")crossLive.stop();currentScreen=id;document.body.classList.toggle('demon-mode',!!g?.demonMode&&(id==='play'||id==='win'));document.querySelectorAll('.screen').forEach(s=>s.hidden=s.id!==id);if(id==='home'||id==='library'){if(cloud?.uid)loadCloudHome();else{if(cloud){config=legacyGet('nyancross-config',defaultConfig());collection=legacyGet('nyancross-book',[]);bests=legacyGet('nyancross-bests',{})}if(id==='home')homeUI();else renderLibrary()}}window.scrollTo(0,0)}
+function homeUI(){ $('sizes').innerHTML=[5,10,15].map((n,i)=>`<button class="size ${config.n===n?'sel':''}" data-size="${n}"><span class="dots">${Array.from({length:25},(_,j)=>`<i class="${(j*3+i*5)%7<3?'on':''}"></i>`).join('')}</span>${['EASY','NORMAL','HARD'][i]}<small>${n} × ${n}</small></button>`).join('');$('level').value=config.level;$('lvlabel').textContent='Lv.'+config.level;$('auto').classList.toggle('on',config.auto);$('auto').setAttribute('aria-checked',config.auto);$('resume').hidden=!safeGet(MONO_SAVE,null);$('colorResume').hidden=!safeGet(COLOR_SAVE,null);$('demonResume').hidden=!safeGet(DEMON_SAVE,null);$('count').textContent=`(${collection.length})`;if(!cloud?.uid)safeSet('nyancross-config',config)}
+$('sizes').onclick=e=>{let b=e.target.closest('[data-size]');if(b){config.n=+b.dataset.size;safeSet('nyancross-config',config);homeUI()}};$('level').oninput=e=>{config.level=+e.target.value;$('lvlabel').textContent='Lv.'+config.level;safeSet('nyancross-config',config)};$('auto').onclick=()=>{config.auto=!config.auto;safeSet('nyancross-config',config);homeUI()};
 function elapsed(){return g?g.elapsed+(clockStart?Date.now()-clockStart:0):0}function time(ms){let s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}function stopClock(){if(g&&clockStart)g.elapsed=elapsed();clockStart=0;crossLive.changed()}function runClock(){if(!clockStart)clockStart=Date.now();crossLive.changed()}function save(){if(g){safeSet(runSaveKey(g),{...g,elapsed:elapsed()})}}let panMode=false,panDrag=null;
 function endPan(e){if(!panDrag||(e&&e.pointerId!==panDrag.id))return;const id=panDrag.id;panDrag=null;$('board').classList.remove('panning');try{if($('board').hasPointerCapture(id))$('board').releasePointerCapture(id)}catch{}}
 function setPan(v){endPan();panMode=!!v;$('board').classList.toggle('pan',panMode);$('panToggle').setAttribute('aria-pressed',String(panMode));$('panToggle').textContent=panMode?'■ 塗るモードに戻る':'✋ ドラッグ移動';$('panNote').textContent=panMode?'指・マウスで盤面を移動':'矢印で移動・盤面は塗る';}
@@ -699,14 +861,14 @@ $('scrollNav').onclick=e=>{const k=e.target.closest('[data-dx]');if(k)moveBoard(
 $('boardScroll').addEventListener('scroll',updateScrollNav,{passive:true});
 $('boardScroll').addEventListener('wheel',e=>{const sc=$('boardScroll');if(!g||!sc.classList.contains('large')||!e.shiftKey||e.ctrlKey)return;const dx=e.deltaX||e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?sc.clientWidth:1);if(!dx)return;const old=sc.scrollLeft;sc.scrollLeft+=dx;if(sc.scrollLeft!==old)e.preventDefault();},{passive:false});
 function begin(n,level,auto,round=1,exclude=[],endless=false,base=n,colorMode=false,demonMode=false){withPortalStart(()=>beginNow(n,level,auto,round,exclude,endless,base,colorMode,demonMode))}
-function beginNow(n,level,auto,round=1,exclude=[],endless=false,base=n,colorMode=false,demonMode=false){crossLive.stop();stopClock();let p=demonMode?generateDemon(n,level,seed(),exclude):colorMode?generateColor(n,level,seed(),exclude):endless?generateEndless(n,level,seed(),exclude):generate(n,level,seed(),exclude);g={p,level,auto,round,endless,base,colorMode,demonMode,portal:portal.startIdentity(),elapsed:0,marks:Array(n*n).fill(0),hints:0,exclude:[...exclude,p.a.join(demonMode?',':'')].slice(-100)};setPan(false);$('boardScroll').scrollTop=0;$('boardScroll').scrollLeft=0;history=[];hintIndex=-1;tool=1;demonColor=1;demonShape=1;show('play');renderBoard();runClock();save();crossLive.sync()}
+function beginNow(n,level,auto,round=1,exclude=[],endless=false,base=n,colorMode=false,demonMode=false){crossLive.stop();stopClock();let p=demonMode?generateDemon(n,level,seed(),exclude):colorMode?generateColor(n,level,seed(),exclude):endless?generateEndless(n,level,seed(),exclude):generate(n,level,seed(),exclude);cloudRunOwner=cloud?.uid??null;g={p,level,auto,round,endless,base,colorMode,demonMode,portal:portal.startIdentity(),elapsed:0,marks:Array(n*n).fill(0),hints:0,exclude:[...exclude,p.a.join(demonMode?',':'')].slice(-100)};setPan(false);$('boardScroll').scrollTop=0;$('boardScroll').scrollLeft=0;history=[];hintIndex=-1;tool=1;demonColor=1;demonShape=1;show('play');renderBoard();runClock();save();crossLive.sync()}
 function modal(title,body,yes,action,no='もどる',cancel=null){$('modalTitle').textContent=title;$('modalBody').textContent=body;$('modalYes').textContent=yes;$('modalNo').textContent=no;$('modalNo').hidden=!no;modalAction=action;modalCancel=cancel;$('overlay').hidden=false}function closeModal(){ $('overlay').hidden=true;modalAction=null;modalCancel=null}$('modalYes').onclick=()=>{let a=modalAction;closeModal();a?.()};$('modalNo').onclick=()=>{let a=modalCancel;closeModal();a?.()};
 $('start').onclick=()=>{let start=()=>begin(config.n,config.level,config.auto);if(safeGet('nyancross-save',null))modal('新しくあそぶ？','途中の問題は上書きされるよ。','はじめる',start);else start()};$('endlessStart').onclick=()=>{const n=config.n,level=config.level;let start=()=>begin(n,level,true,1,[],true,n);if(safeGet('nyancross-save',null))modal('むげんチャレンジを始める？','途中の問題は上書きされるよ。','はじめる',start);else start()};$('colorStart').onclick=()=>{const n=config.n,level=config.level,start=()=>begin(n,level,true,1,[],true,n,true);if(safeGet(COLOR_SAVE,null))modal('カラーを新しく始める？','カラーの途中データだけ上書きされるよ。','はじめる',start);else start();};
 $('colorHelp').onclick=()=>modal('カラーロジックのルール','数字の色と数に合わせて塗ろう。同じ色の連続グループの間は1マス以上空ける。違う色のグループは隣り合ってもOK。色パレットを選んで塗り、空白には×をつけよう。色も位置も合えばクリア！','わかった',()=>{},'');
 $('demonStart').onclick=()=>{const start=()=>begin(15,1,true,1,[],true,15,false,true);modal('魔王モード ∞',safeGet(DEMON_SAVE,null)?'魔王の途中データだけ上書きされるよ。':'色と形の組を解き明かせ。色だけ・形だけのヒントも出る。ヒント機能なし。ここから先は魔王だから。','挑む',start);};
 $('demonHelp').onclick=()=>modal('魔王のルール','完全ヒントは色・形・連続数。色の行は形を無視、形の列は色を無視して連続数を数える。同じ属性のグループは空白を挟み、異なる属性は隣接OK。色と形を選んで記号を置こう。全マスの色と形が合えばクリア。','わかった',()=>{},'');
 $('demonResume').onclick=()=>resumeRun(DEMON_SAVE);$('resume').onclick=()=>resumeRun(MONO_SAVE);$('colorResume').onclick=()=>resumeRun(COLOR_SAVE);
-function resumeRun(key){withPortalStart(()=>{g=safeGet(key,null);if(!g)return;if(g.portal&&portal.hasSession()&&g.portal.playerUid!==portal.currentUid())g.portal.invalidated=true;history=[];hintIndex=-1;tool=1;demonColor=1;demonShape=1;setPan(false);$('boardScroll').scrollTop=0;$('boardScroll').scrollLeft=0;show('play');renderBoard();runClock();save();checkWin();if(currentScreen==='play')crossLive.sync()});}
+function resumeRun(key){withPortalStart(()=>{g=safeGet(key,null);if(!g)return;cloudRunOwner=cloud?.uid??null;if(g.portal&&portal.hasSession()&&g.portal.playerUid!==portal.currentUid())g.portal.invalidated=true;history=[];hintIndex=-1;tool=1;demonColor=1;demonShape=1;setPan(false);$('boardScroll').scrollTop=0;$('boardScroll').scrollLeft=0;show('play');renderBoard();runClock();save();checkWin();if(currentScreen==='play')crossLive.sync()});}
 let zoomPuzzle=null;
 const playZoom=createBoardZoom({board:$('board'),scroll:$('boardScroll'),controls:$('playZoom'),notify:overflow=>{ $('scrollTools').hidden=!overflow;if(!overflow&&panMode)setPan(false);updateScrollNav();},cancelInput:()=>{
  if(drag){const old=drag;drag=null;old.before.forEach(([k,v])=>g.marks[k]=v);hintIndex=old.hintBefore??-1;refresh();save();}
@@ -722,7 +884,7 @@ const board=$('board');board.addEventListener('pointerdown',e=>{let c=e.target.c
 $('undo').onclick=()=>{let h=history.pop();if(h){h.forEach(([k,v])=>g.marks[k]=v);hintIndex=-1;refresh();save()}};$('hint').onclick=()=>{if(!g||g.demonMode)return;let wrong=g.marks.findIndex((v,k)=>v!==0&&v!==answerMark(g.p,k));let k=wrong>=0?wrong:g.marks.findIndex((v,k)=>v===0&&g.p.a[k]);if(k<0)k=g.marks.findIndex(v=>v===0);if(k<0)return;history.push([[k,g.marks[k]]]);g.marks[k]=answerMark(g.p,k);g.hints++;hintIndex=k;$('message').textContent='ヒント：1マスおてつだいしたよ';refresh();save();checkWin()};
 $('back').onclick=()=>{stopClock();save();show('home')};$('pause').onclick=()=>{stopClock();save();modal('ひとやすみ','時間は止まっているよ。','つづける',runClock,'ホームへ',()=>show('home'))};$('new').onclick=()=>{stopClock();save();modal('お題を変更する？','今の問題の進み具合はリセットされるよ。','変更する',()=>begin(g.p.n,g.level,g.auto,g.round,g.exclude,!!g.endless,g.base||g.p.n,!!g.colorMode,!!g.demonMode),'もどる',runClock)};
 function art(el,p){el.style.setProperty('--n',p.n);el.classList.toggle('demonart',!!p.demon);if(p.demon){el.innerHTML=p.a.map(v=>v?'<i style="color:'+demonTint(p,v)+'">'+demonGlyph(p,v)+'</i>':'<i></i>').join('');return;}el.innerHTML=p.a.map((v,k)=>`<i style="background:${v?(p.palette?p.palette[v-1]:p.color):((k+Math.floor(k/p.n))%2?'#fff6f8':'#f8e8ed')}"></i>`).join('')}
-function checkWin(){if(!g||currentScreen!=='play'||!isSolved(g))return;crossLive.stop();stopClock();let p=g.p,key=puzzleKey(p),newItem=!collection.some(x=>x.key===key);if(newItem){collection.push({key,n:p.n,a:p.a,name:p.name,category:p.category,color:p.color,...(p.palette?{palette:p.palette}: {}),...(p.demon?{demon:true,shapes:p.shapes,colors:p.colors,glyphs:p.glyphs}: {})});safeSet('nyancross-book',collection)}let bestkey=(g.demonMode?'demon:':g.colorMode?'color:':g.endless?'endless:':'')+p.n+':'+g.level,best=bests[bestkey],record=g.hints===0&&(best==null||g.elapsed<best);if(record){bests[bestkey]=g.elapsed;safeSet('nyancross-bests',bests)}recordPortalClear(g);safeSet(runSaveKey(g),null);art($('winart'),p);$('winname').textContent=p.name;$('wincat').textContent=p.category+(newItem?' · ずかんに登録！':' · 登録済み');$('winstats').textContent='タイム '+time(g.elapsed)+' ／ ヒント '+g.hints+'回';$('best').textContent=record?'自己ベスト更新！':best!=null?'自己ベスト '+time(best):'ヒントなしで自己ベストに挑戦！';if(g.endless){const nextN=endlessSize(g.base||p.n,g.round+1);$('nextinfo').textContent='次のお題：Lv.'+(g.level+1)+' · '+nextN+'×'+nextN+(g.demonMode?' · '+demonSpec(g.level+1).colors+'色×'+demonSpec(g.level+1).shapes+'形':g.colorMode?' · '+colorCount(nextN,g.level+1)+'色':'');}else $('nextinfo').textContent='次のお題：Lv.'+Math.min(10,g.level+(g.auto?1:0));show('win')}
-$('next').onclick=()=>{if(g.endless){const base=g.base||g.p.n;begin(endlessSize(base,g.round+1),g.level+1,true,g.round+1,g.exclude,true,base,!!g.colorMode,!!g.demonMode);}else begin(g.p.n,Math.min(10,g.level+(g.auto?1:0)),g.auto,g.round+1,g.exclude);};$('winhome').onclick=()=>show('home');$('book').onclick=()=>show('library');$('libback').onclick=()=>show('home');function renderLibrary(){let e=$('collection');$('libcount').textContent=collection.length+' 枚のイラストを発見！';e.innerHTML='';if(!collection.length){e.textContent='まだ空っぽ。パズルを解いて集めよう！';return}for(let p of [...collection].reverse()){let item=document.createElement('div');item.className='item';let a=document.createElement('div');a.className='art';art(a,p);item.append(a,document.createTextNode(p.name+' · '+p.n+'×'+p.n+(p.demon?' ♛':p.palette?' 🎨':'')));e.append(item)}}$('help').onclick=()=>modal('あそびかた','数字は連続して塗るマスの数。数字が複数あるときは間に1マス以上の空白が必要だよ。塗らない場所には×をつけよう。すべての塗るマスが合えばクリア！','わかった',()=>{},'');setInterval(()=>{if(currentScreen==='play'&&g){$('timer').textContent=time(elapsed());crossLive.tick();if(clockStart&&Math.floor(elapsed()/1000)%5===0)save()}},500);window.addEventListener('pagehide',()=>{crossLive.stop(true);if(currentScreen==='play')save()});window.addEventListener('resize',()=>{if(currentScreen==='play'&&g&&!drag&&!playZoom.busy())playZoom.resize()});homeUI();void portal.refresh();
+function checkWin(){if(!g||currentScreen!=='play'||!isSolved(g))return;if(cloud&&cloudRunOwner){const r=cloud.get('records',cloudRunOwner);collection=r.collection;bests=r.bests}crossLive.stop();stopClock();let p=g.p,key=puzzleKey(p),newItem=!collection.some(x=>x.key===key);if(newItem){collection.push({key,n:p.n,a:p.a,name:p.name,category:p.category,color:p.color,...(p.palette?{palette:p.palette}: {}),...(p.demon?{demon:true,shapes:p.shapes,colors:p.colors,glyphs:p.glyphs}: {})});safeSet('nyancross-book',collection)}let bestkey=(g.demonMode?'demon:':g.colorMode?'color:':g.endless?'endless:':'')+p.n+':'+g.level,best=bests[bestkey],record=g.hints===0&&(best==null||g.elapsed<best);if(record){bests[bestkey]=g.elapsed;safeSet('nyancross-bests',bests)}recordPortalClear(g);safeSet(runSaveKey(g),null);art($('winart'),p);$('winname').textContent=p.name;$('wincat').textContent=p.category+(newItem?' · ずかんに登録！':' · 登録済み');$('winstats').textContent='タイム '+time(g.elapsed)+' ／ ヒント '+g.hints+'回';$('best').textContent=record?'自己ベスト更新！':best!=null?'自己ベスト '+time(best):'ヒントなしで自己ベストに挑戦！';if(g.endless){const nextN=endlessSize(g.base||p.n,g.round+1);$('nextinfo').textContent='次のお題：Lv.'+(g.level+1)+' · '+nextN+'×'+nextN+(g.demonMode?' · '+demonSpec(g.level+1).colors+'色×'+demonSpec(g.level+1).shapes+'形':g.colorMode?' · '+colorCount(nextN,g.level+1)+'色':'');}else $('nextinfo').textContent='次のお題：Lv.'+Math.min(10,g.level+(g.auto?1:0));show('win')}
+$('next').onclick=()=>{if(g.endless){const base=g.base||g.p.n;begin(endlessSize(base,g.round+1),g.level+1,true,g.round+1,g.exclude,true,base,!!g.colorMode,!!g.demonMode);}else begin(g.p.n,Math.min(10,g.level+(g.auto?1:0)),g.auto,g.round+1,g.exclude);};$('winhome').onclick=()=>show('home');$('book').onclick=()=>show('library');$('libback').onclick=()=>show('home');function renderLibrary(){let e=$('collection');$('libcount').textContent=collection.length+' 枚のイラストを発見！';e.innerHTML='';if(!collection.length){e.textContent='まだ空っぽ。パズルを解いて集めよう！';return}for(let p of [...collection].reverse()){let item=document.createElement('div');item.className='item';let a=document.createElement('div');a.className='art';art(a,p);item.append(a,document.createTextNode(p.name+' · '+p.n+'×'+p.n+(p.demon?' ♛':p.palette?' 🎨':'')));e.append(item)}}$('help').onclick=()=>modal('あそびかた','数字は連続して塗るマスの数。数字が複数あるときは間に1マス以上の空白が必要だよ。塗らない場所には×をつけよう。すべての塗るマスが合えばクリア！','わかった',()=>{},'');setInterval(()=>{if(currentScreen==='play'&&g){$('timer').textContent=time(elapsed());crossLive.tick();if(clockStart&&Math.floor(elapsed()/1000)%5===0)save()}},500);window.addEventListener('pagehide',()=>{crossLive.stop(true);if(currentScreen==='play')save()});window.addEventListener('resize',()=>{if(currentScreen==='play'&&g&&!drag&&!playZoom.busy())playZoom.resize()});cloud=makePuzzleSync({game:'cross',anchor:$('portalStatus').parentElement,canApply:()=>currentScreen==='home'||currentScreen==='library',onChange:()=>loadCloudHome(),slots:{settings:{defaults:defaultConfig,normalize:configNorm,legacy:()=>legacyGet('nyancross-config',null)},records:{defaults:()=>({collection:[],bests:{}}),normalize:crossRecordsNorm,merge:mergeCross,legacy:()=>{const a=legacyGet('nyancross-book',null),b=legacyGet('nyancross-bests',null);return a===null&&b===null?null:{collection:a??[],bests:b??{}}}},...Object.fromEntries([['normal',MONO_SAVE],['color',COLOR_SAVE],['demon',DEMON_SAVE]].map(([slot,key])=>[slot,{defaults:()=>null,normalize:v=>crossRunNorm(v,slot),legacy:()=>legacyGet(key,null)}]))}});if(cloud)window.addEventListener('online',()=>{if(currentScreen!=='play')cloud.sync(true)});homeUI();void portal.refresh();
 }
 </script></body></html>
