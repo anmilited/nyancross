@@ -12,7 +12,7 @@
 <section class="screen" id="library" hidden><div class="header"><button id="libback">‹</button><div class="big">イラストずかん</div></div><div class="panel"><div id="libcount" class="muted"></div><div id="collection" class="collection"></div></div></section><section class="screen" id="watch" hidden><div class="brand"><div class="cat">🐱</div><h1>にゃんクロス</h1><div class="sub">観戦専用 · プレイ操作はできません</div></div><div class="panel watchpanel"><div class="watchhead"><a href="https://anmilited.github.io/nyan-portal/">‹ 観戦広場へ</a><span class="watchbadge">観戦中</span><strong id="watchTime">--:--</strong></div><div id="watchStatus" class="watchstatus" role="status">観戦データを読み込み中…</div><div id="watchInfo" class="muted"></div><div id="watchNav" class="scrollnav" hidden><button data-watch-dx="-1" data-watch-dy="0" aria-label="左へ">←</button><button data-watch-dx="0" data-watch-dy="-1" aria-label="上へ">↑</button><button data-watch-dx="0" data-watch-dy="1" aria-label="下へ">↓</button><button data-watch-dx="1" data-watch-dy="0" aria-label="右へ">→</button></div><div class="zoomtools" id="watchZoom" hidden><button data-zoom="out" aria-label="盤面を縮小">−</button><span data-zoom-label aria-live="off">100%</span><button data-zoom="in" aria-label="盤面を拡大">＋</button><button data-zoom="fit" aria-pressed="false">全体表示</button><button data-zoom="normal">標準</button><span class="muted">2本指で拡大・縮小 / PCは Ctrl＋ホイール</span></div><div id="watchScroll" class="boardscroll large" hidden><div id="watchBoard" class="board watchboard" aria-label="観戦盤面"></div></div><button id="watchRetry" hidden>再接続</button></div><div class="foot">観戦者は戦績・セーブに影響しません</div></section></main><div id="overlay" class="overlay" hidden><div class="panel stack center"><div id="modalTitle" class="big"></div><div id="modalBody"></div><button id="modalYes" class="primary">OK</button><button id="modalNo">もどる</button></div></div>
 <script>
 // Small profile-slot adapter for Phase 3a. No background polling, no raw storage scan.
-function createProfileSlot({game,slot,storage,load,normalize,defaults,legacy,merge=null,onState=()=>{},clock=Date.now,uuid=()=>crypto.randomUUID()}){
+function createProfileSlot({game,slot,storage,load,normalize,defaults,legacy,merge=null,beforeStage=null,onState=()=>{},clock=Date.now,uuid=()=>crypto.randomUUID()}){
  const prefix=`nyan-cloud-profile-v1:${game}:${slot}:`;
  let uid=null,client=null,busy=null,timer=null,epoch=0,lastCheck=-Infinity;
  const key=u=>prefix+u;
@@ -37,7 +37,7 @@ function createProfileSlot({game,slot,storage,load,normalize,defaults,legacy,mer
   clear();const u=uid,e=epoch;lastCheck=clock();const current=()=>uid===u&&epoch===e;
   const job=(async()=>{
    try{
-    if(!client){const m=await load();const c=await m.openCloudSave({game});if(!current()||!c||c.uid!==u){c?.close();return}client=c}
+    if(!client){const m=await load();const c=await m.openCloudSave({game});if(!current()||!c||c.uid!==u){c?.close();if(current())notify('unavailable');return}client=c}
     if(!valid())return;
     let s=await client.hydrate(slot);if(!current())return;
     if(['offline','unavailable','changed_retry'].includes(s.status)){notify(s.status);return}
@@ -71,6 +71,7 @@ function createProfileSlot({game,slot,storage,load,normalize,defaults,legacy,mer
       else{notify('conflict');return}
      }
      const barrier=local.barriers?.[0],before=barrier?.stamp??local.stamp,value=barrier?null:local.value;
+     if(beforeStage&&!await beforeStage({value,owner:u})){if(current())notify('pending');return}if(!current())return;
      try{s=await client.stage(slot,{expectedToken:s.token,payload:JSON.stringify(value),status:value===null?'tombstone':'active'})}catch(e){if(e.message!=='TERMINAL_PENDING')throw e;s=await client.flush(slot,{critical:true});if(!current())return;const latest=read(u);if(latest)write(u,{...latest,token:s.token});notify(s.status);if(['synced','unchanged'].includes(s.status))schedule();return}if(!current())return;
      let latest=read(u);if(latest?.stamp===before)write(u,{...latest,token:s.token});
      s=await client.flush(slot,{critical:critical||!!barrier});if(!current())return;
@@ -78,14 +79,13 @@ function createProfileSlot({game,slot,storage,load,normalize,defaults,legacy,mer
      const confirmed=['synced','unchanged'].includes(s.status);if(latest){const remaining=confirmed&&barrier?(latest.barriers??[]).filter(x=>x.stamp!==barrier.stamp):latest.barriers??[];const dirty=!confirmed||latest.stamp!==before||remaining.length>0;write(u,{...latest,token:s.token,dirty,barriers:remaining});if(confirmed&&dirty||s.status==='deferred')schedule();if(confirmed&&dirty){notify('pending');return}}
     }
     notify(s.status);
-   }catch(e){if(current())notify(e.message==='AUTH_CHANGED'?'auth_changed':'local_error')}
+   }catch(e){if(current())notify(e.message==='AUTH_CHANGED'?'auth_changed':['LEGACY_BASE_CONFLICT','RESULT_CONFLICT','LOCAL_STALE'].includes(e.message)?'conflict':'local_error')}
   })();
   busy=job;try{await job}finally{if(busy===job)busy=null}
  }
  return {bind,get,set,sync,isDirty:owner=>{try{return !!read(owner)?.dirty}catch{return false}},get uid(){return uid}};
 }
 
-// Local only. Never upload backup contents or scan unrelated browser storage.
 function buildMigrationBackup({game,uid,storage,legacyKeys,scopedKeys,now=()=>new Date().toISOString()}){
  if(!uid||!['jara','pazu','cross','hunt','cube','dungeon'].includes(game))throw Error('BACKUP_OWNER_REQUIRED');
  const collect=keys=>Object.fromEntries([...new Set(keys)].map(k=>{if(typeof k!=='string'||!k)throw Error('INVALID_BACKUP_KEY');return [k,storage.getItem(k)]}).filter(([,v])=>v!==null));
